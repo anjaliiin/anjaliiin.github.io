@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 Guess the Number Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 25px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .game-container:hover {
+            transform: scale(1.02);
+        }
+
+        h1 {
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .number-display {
+            background: #f0f0f0;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .range {
+            font-size: 1.2em;
+            color: #2a5298;
+            font-weight: bold;
+        }
+
+        .guess-input {
+            width: 80%;
+            padding: 12px;
+            font-size: 1.2em;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin: 10px 0;
+            transition: 0.3s;
+        }
+
+        .guess-input:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 10px rgba(42,82,152,0.3);
+        }
+
+        button {
+            background: #2a5298;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 5px;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #1e3c72;
+            transform: translateY(-2px);
+        }
+
+        .reset-btn {
+            background: #dc3545;
+        }
+
+        .reset-btn:hover {
+            background: #c82333;
+        }
+
+        .message {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .attempts {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 15px;
+        }
+
+        .history {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        footer {
+            margin-top: 20px;
+            font-size: 0.8em;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎯 Guess the Number</h1>
+        <div class="subtitle">Can you read my mind?</div>
+
+        <div class="number-display">
+            <div class="range">I'm thinking of a number between <strong>1</strong> and <strong>100</strong></div>
+        </div>
+
+        <input type="number" id="guessInput" class="guess-input" placeholder="Enter your guess..." min="1" max="100">
+        <br>
+        <button id="guessBtn">🔍 Guess</button>
+        <button id="resetBtn" class="reset-btn">🔄 New Game</button>
+
+        <div id="message" class="message"></div>
+        
+        <div class="attempts">
+            Attempts: <span id="attemptCount">0</span> / 10
+        </div>
+
+        <div class="history">
+            <strong>📝 Guess History:</strong><br>
+            <span id="historyList">- None yet -</span>
+        </div>
+
+        <footer>
+            💡 Hint: You have 10 attempts. Good luck!
+        </footer>
+    </div>
+
+    <script>
+        // Game variables
+        let secretNumber = Math.floor(Math.random() * 100) + 1;
+        let attempts = 0;
+        const maxAttempts = 10;
+        let guessHistory = [];
+
+        // DOM elements
+        const guessInput = document.getElementById('guessInput');
+        const guessBtn = document.getElementById('guessBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const messageDiv = document.getElementById('message');
+        const attemptSpan = document.getElementById('attemptCount');
+        const historySpan = document.getElementById('historyList');
+
+        // Update UI with current game state
+        function updateUI() {
+            attemptSpan.textContent = attempts;
+            
+            if (guessHistory.length === 0) {
+                historySpan.innerHTML = '- None yet -';
+            } else {
+                historySpan.innerHTML = guessHistory.join(', ');
+            }
+        }
+
+        // Show message with different styles
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.style.background = type === 'success' ? '#d4edda' : 
+                                          type === 'error' ? '#f8d7da' : 
+                                          type === 'warning' ? '#fff3cd' : '#e2e3e5';
+            messageDiv.style.color = type === 'success' ? '#155724' : 
+                                    type === 'error' ? '#721c24' : 
+                                    type === 'warning' ? '#856404' : '#383d41';
+            messageDiv.style.border = `1px solid ${type === 'success' ? '#c3e6cb' : 
+                                                    type === 'error' ? '#f5c6cb' : 
+                                                    type === 'warning' ? '#ffeeba' : '#d6d8db'}`;
+        }
+
+        // End game with win/loss
+        function endGame(won) {
+            guessBtn.disabled = true;
+            guessInput.disabled = true;
+            
+            if (won) {
+                showMessage(`🎉 WINNER! 🎉 You guessed ${secretNumber} correctly in ${attempts} attempts! 🎉`, 'success');
+            } else {
+                showMessage(`😭 GAME OVER! 😭 The number was ${secretNumber}. Better luck next time!`, 'error');
+            }
+            
+            guessBtn.style.opacity = '0.5';
+            guessInput.style.opacity = '0.5';
+        }
+
+        // Reset game
+        function resetGame() {
+            secretNumber = Math.floor(Math.random() * 100) + 1;
+            attempts = 0;
+            guessHistory = [];
+            guessBtn.disabled = false;
+            guessInput.disabled = false;
+            guessInput.value = '';
+            guessBtn.style.opacity = '1';
+            guessInput.style.opacity = '1';
+            updateUI();
+            showMessage('🔄 New game started! Guess a number between 1-100', 'info');
+            guessInput.focus();
+            
+            // Debug log (remove in production)
+            console.log('New secret number:', secretNumber);
+        }
+
+        // Main guess logic
+        function makeGuess() {
+            // Get and validate input
+            let guess = parseInt(guessInput.value);
+            
+            if (isNaN(guess)) {
+                showMessage('❌ Please enter a valid number!', 'warning');
+                return;
+            }
+            
+            if (guess < 1 || guess > 100) {
+                showMessage('⚠️ Please enter a number between 1 and 100!', 'warning');
+                return;
+            }
+            
+            // Check if game is still active
+            if (attempts >= maxAttempts) {
+                showMessage(`Game over! Press "New Game" to play again. The number was ${secretNumber}`, 'error');
+                return;
+            }
+            
+            // Increment attempts
+            attempts++;
+            
+            // Add to history
+            guessHistory.push(guess);
+            updateUI();
+            
+            // Check guess
+            if (guess === secretNumber) {
+                updateUI();
+                endGame(true);
+            } 
+            else if (attempts >= maxAttempts) {
+                updateUI();
+                endGame(false);
+            }
+            else {
+                // Give hints
+                const difference = Math.abs(secretNumber - guess);
+                let hint = '';
+                
+                if (guess < secretNumber) {
+                    hint = '📈 Too low! Go higher.';
+                } else {
+                    hint = '📉 Too high! Go lower.';
+                }
+                
+                // Add temperature hints
+                if (difference <= 5) {
+                    hint += ' 🔥 You are VERY close!';
+                } else if (difference <= 15) {
+                    hint += ' 🟡 Getting warm...';
+                } else {
+                    hint += ' ❄️ Still cold.';
+                }
+                
+                hint += ` (${maxAttempts - attempts} attempts left)`;
+                showMessage(hint, 'info');
+            }
+            
+            // Clear input and focus
+            guessInput.value = '';
+            guessInput.focus();
+        }
+
+        // Event listeners
+        guessBtn.addEventListener('click', makeGuess);
+        resetBtn.addEventListener('click', resetGame);
+        
+        // Allow pressing Enter key
+        guessInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                makeGuess();
+            }
+        });
+        
+        // Initialize game
+        resetGame();
+        
+        // Show secret number in console for testing (remove in production)
+        console.log('💡 Secret number (for testing):', secretNumber);
+    </script>
+</body>
+</html>
